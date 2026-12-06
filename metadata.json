@@ -1,0 +1,6 @@
+{
+  "name": "Mobi World",
+  "description": "IMEI Activation and Warranty Tracker for Mobi World retail shop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

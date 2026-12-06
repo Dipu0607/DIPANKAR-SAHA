@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidImei(imei) {
+      return imei is string && imei.size() == 15 && imei.matches('^[0-9]{15}$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped shop owner admin (requires verified email to prevent spoofing; zero DB reads)
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email == 'dipankarsaha9233@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Full RBAC admin check (used only on single-document ops after static validation)
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 150)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhoneRecord(data, userId, imeiId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128 &&
+        isValidImei(data.imei) && data.imei == imeiId &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.activationStatus is string && data.activationStatus in ['ACTIVATED', 'NOT_ACTIVATED', 'UNKNOWN'] &&
+        data.informationSource is string && data.informationSource.size() >= 1 && data.informationSource.size() <= 120 &&
+        (!('activationDate' in data) || data.activationDate == null || (data.activationDate is string && data.activationDate.size() <= 32)) &&
+        (!('warrantyStartDate' in data) || data.warrantyStartDate == null || (data.warrantyStartDate is string && data.warrantyStartDate.size() <= 32)) &&
+        (!('warrantyExpiryDate' in data) || data.warrantyExpiryDate == null || (data.warrantyExpiryDate is string && data.warrantyExpiryDate.size() <= 32)) &&
+        (!('warrantyMonths' in data) || data.warrantyMonths == null || (data.warrantyMonths is int && data.warrantyMonths >= 0 && data.warrantyMonths <= 120)) &&
+        (!('customerName' in data) || data.customerName == null || (data.customerName is string && data.customerName.size() <= 100)) &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 500)) &&
+        (!('updatedByEmail' in data) || data.updatedByEmail == null || (data.updatedByEmail is string && data.updatedByEmail.size() <= 150)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSearchHistory(data, userId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128 &&
+        isValidImei(data.imei) &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.activationStatus is string && data.activationStatus in ['ACTIVATED', 'NOT_ACTIVATED', 'UNKNOWN'] &&
+        data.searchResult is string && data.searchResult in ['FOUND', 'NOT_FOUND'] &&
+        data.informationSource is string && data.informationSource.size() >= 1 && data.informationSource.size() <= 120 &&
+        (!('searchedByEmail' in data) || data.searchedByEmail == null || (data.searchedByEmail is string && data.searchedByEmail.size() <= 150)) &&
+        data.searchedAt is timestamp && data.searchedAt <= request.time;
+    }
+
+    function isValidAdminDoc(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid && data.adminUid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 100)) &&
+        data.grantedBy is string && data.grantedBy == request.auth.uid && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection: /users/{userId} (PII-isolated staff profile) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && isBootstrappedAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'shopName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'shopName', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId) &&
+        isOwner(userId);
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isOwner(userId) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'shopName', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // --- Subcollection: /users/{userId}/phones/{imei} ---
+      match /phones/{imei} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidImei(imei) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isBootstrappedAdmin());
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidImei(imei) &&
+          incoming().keys().hasAll([
+            'ownerId', 'imei', 'brand', 'model', 'activationStatus',
+            'informationSource', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'imei', 'brand', 'model', 'activationStatus',
+            'activationDate', 'warrantyStartDate', 'warrantyExpiryDate',
+            'warrantyMonths', 'informationSource', 'customerName',
+            'notes', 'updatedByEmail', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPhoneRecord(incoming(), userId, imei) &&
+          (isOwner(userId) || isAdmin());
+
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidImei(imei) &&
+          isValidPhoneRecord(incoming(), userId, imei) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().imei == existing().imei &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              (
+                // Action 1: Activation & Warranty Status Update
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'activationStatus', 'activationDate', 'warrantyStartDate',
+                  'warrantyExpiryDate', 'warrantyMonths', 'informationSource',
+                  'updatedByEmail', 'updatedAt'
+                ]) ||
+                // Action 2: Full Device Record Edit
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'brand', 'model', 'activationStatus', 'activationDate',
+                  'warrantyStartDate', 'warrantyExpiryDate', 'warrantyMonths',
+                  'informationSource', 'customerName', 'notes',
+                  'updatedByEmail', 'updatedAt'
+                ])
+              )
+            )
+          );
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidImei(imei) && (isOwner(userId) || isAdmin());
+      }
+
+      // --- Subcollection: /users/{userId}/search_history/{historyId} ---
+      match /search_history/{historyId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(historyId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isBootstrappedAdmin());
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(historyId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'imei', 'brand', 'model', 'activationStatus',
+            'searchResult', 'informationSource', 'searchedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'imei', 'brand', 'model', 'activationStatus',
+            'searchResult', 'informationSource', 'searchedByEmail', 'searchedAt'
+          ]) &&
+          isValidSearchHistory(incoming(), userId) &&
+          (isOwner(userId) || isAdmin());
+
+        // Audit logs are immutable once recorded
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(historyId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // --- Collection: /admins/{adminUid} (Role-Based Admin Registry) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isBootstrappedAdmin());
+      allow list: if isSignedIn() && isBootstrappedAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(adminUid) &&
+        incoming().keys().hasAll(['adminUid', 'email', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['adminUid', 'email', 'displayName', 'grantedBy', 'createdAt']) &&
+        isValidAdminDoc(incoming(), adminUid) &&
+        isBootstrappedAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminDoc(incoming(), adminUid) &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        isBootstrappedAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+
+      allow delete: if isSignedIn() && isValidId(adminUid) && isBootstrappedAdmin();
+    }
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authorized Mobi World staff profile scoped to the authenticated Google account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Staff email address."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Retail shop name (default: Mobi World)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created. Clients submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated. Clients submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "shopName", "createdAt", "updatedAt"]
+    },
+    "PhoneRecord": {
+      "title": "PhoneRecord",
+      "description": "Registered mobile device IMEI activation and warranty record managed by Mobi World staff.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the shop workspace owner."
+        },
+        "imei": {
+          "type": "string",
+          "description": "15-digit validated IMEI number (also used as document ID)."
+        },
+        "brand": {
+          "type": "string",
+          "description": "Smartphone manufacturer brand."
+        },
+        "model": {
+          "type": "string",
+          "description": "Smartphone model name."
+        },
+        "activationStatus": {
+          "type": "string",
+          "enum": ["ACTIVATED", "NOT_ACTIVATED", "UNKNOWN"],
+          "description": "Verified activation status."
+        },
+        "activationDate": {
+          "type": "string",
+          "description": "Activation date in YYYY-MM-DD format entered by staff or authorized API."
+        },
+        "warrantyStartDate": {
+          "type": "string",
+          "description": "Warranty start date in YYYY-MM-DD format."
+        },
+        "warrantyExpiryDate": {
+          "type": "string",
+          "description": "Warranty expiry date in YYYY-MM-DD format."
+        },
+        "warrantyMonths": {
+          "type": "integer",
+          "description": "Warranty duration in months."
+        },
+        "informationSource": {
+          "type": "string",
+          "description": "Explicit source label for activation and warranty data."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Optional buyer or customer reference name."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional staff notes or invoice reference."
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "description": "Email of the staff member who last updated the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was created. Clients submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was updated. Clients submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "imei",
+        "brand",
+        "model",
+        "activationStatus",
+        "informationSource",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SearchHistoryRecord": {
+      "title": "SearchHistoryRecord",
+      "description": "Audit log of IMEI lookup queries performed by authorized staff.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the staff workspace owner."
+        },
+        "imei": {
+          "type": "string",
+          "description": "15-digit IMEI number that was searched."
+        },
+        "brand": {
+          "type": "string",
+          "description": "Resolved brand or Unregistered."
+        },
+        "model": {
+          "type": "string",
+          "description": "Resolved model or Not Found."
+        },
+        "activationStatus": {
+          "type": "string",
+          "enum": ["ACTIVATED", "NOT_ACTIVATED", "UNKNOWN"],
+          "description": "Activation status observed at search time."
+        },
+        "searchResult": {
+          "type": "string",
+          "enum": ["FOUND", "NOT_FOUND"],
+          "description": "Whether the IMEI existed in the registry."
+        },
+        "informationSource": {
+          "type": "string",
+          "description": "Source of the lookup result."
+        },
+        "searchedByEmail": {
+          "type": "string",
+          "description": "Email of the staff member who executed the search."
+        },
+        "searchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the IMEI lookup. Clients submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "imei",
+        "brand",
+        "model",
+        "activationStatus",
+        "searchResult",
+        "informationSource",
+        "searchedAt"
+      ]
+    },
+    "AdminStaff": {
+      "title": "AdminStaff",
+      "description": "Role-based admin registry document granting Mobi World admin privileges.",
+      "type": "object",
+      "properties": {
+        "adminUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authorized admin."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the admin."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional admin display name."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the super-admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted. Clients submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["adminUid", "email", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Staff workspace profile isolated per authenticated user."
+    },
+    "/users/{userId}/phones/{imei}": {
+      "schema": { "$ref": "#/entities/PhoneRecord" },
+      "description": "Registered IMEI device inventory and warranty records keyed by 15-digit IMEI."
+    },
+    "/users/{userId}/search_history/{historyId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryRecord" },
+      "description": "Immutable IMEI lookup history scoped to authorized staff."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminStaff" },
+      "description": "Role-based admin authorization entries managed by the shop owner."
+    }
+  }
+}

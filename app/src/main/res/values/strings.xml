@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">Mobi World</string>
+    <string name="brand_title">MOBI WORLD</string>
+    <string name="brand_subtitle">IMEI ACTIVATION TRACKER</string>
+    <string name="brand_tagline">SMART PHONE. SMART TRACKING.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_scan">Scan IMEI</string>
+    <string name="nav_history">History</string>
+    <string name="nav_admin">Admin</string>
+
+    <!-- Auth -->
+    <string name="auth_heading">Authorized Staff Access</string>
+    <string name="auth_description">Sign in with your verified Google account to access Mobi World inventory, IMEI activation records, and audit history.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_sign_out">Sign Out</string>
+    <string name="auth_security_note">Protected by Firebase Authentication &amp; Role-Based Firestore Security Rules</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_total_phones">Total Registered</string>
+    <string name="dashboard_activated_phones">Activated Phones</string>
+    <string name="dashboard_not_activated_phones">Not Activated</string>
+    <string name="dashboard_warranty_tracking">Warranty Active</string>
+    <string name="dashboard_recent_searches">Recent IMEI Searches</string>
+    <string name="dashboard_warranty_overview">Warranty Tracking Overview</string>
+    <string name="dashboard_quick_scan">Scan Phone Box</string>
+
+    <!-- Scanner & Checker -->
+    <string name="scanner_title">IMEI Barcode Scanner</string>
+    <string name="scanner_manual_hint">Enter 15-digit IMEI number</string>
+    <string name="scanner_copy_imei">COPY IMEI</string>
+    <string name="scanner_search">SEARCH</string>
+    <string name="scanner_clear">CLEAR</string>
+    <string name="scanner_camera_permission_title">Camera Access Needed</string>
+    <string name="scanner_camera_permission_desc">Grant camera permission to scan IMEI barcodes directly from smartphone boxes, or enter the 15-digit IMEI manually below.</string>
+    <string name="scanner_enable_camera">Enable Camera Scanner</string>
+    <string name="scanner_multi_device">Multi-Device Queue</string>
+    <string name="scanner_copied_toast">IMEI copied to clipboard</string>
+
+    <!-- Activation Checker Labels -->
+    <string name="checker_result_title">IMEI Activation Report</string>
+    <string name="label_imei_number">IMEI Number</string>
+    <string name="label_brand">Brand</string>
+    <string name="label_phone_model">Phone Model</string>
+    <string name="label_activation_status">Activation Status</string>
+    <string name="label_activation_date">Activation Date</string>
+    <string name="label_warranty_start">Warranty Start Date</string>
+    <string name="label_warranty_expiry">Warranty Expiry Date</string>
+    <string name="label_search_date">Search Date</string>
+    <string name="label_info_source">Information Source</string>
+
+    <!-- Admin -->
+    <string name="admin_panel_title">Admin Inventory Control</string>
+    <string name="admin_add_phone">Add Device</string>
+    <string name="admin_export_csv">Export CSV</string>
+    <string name="admin_edit_device">Edit Device Record</string>
+    <string name="admin_delete_confirm_title">Delete Phone Record?</string>
+    <string name="admin_delete_confirm_body">This permanently removes this IMEI record from Mobi World Cloud Firestore.</string>
+
+    <!-- History -->
+    <string name="history_title">IMEI Search History</string>
+    <string name="history_staff_notice">Restricted to Authorized Mobi World Staff</string>
+</resources>
